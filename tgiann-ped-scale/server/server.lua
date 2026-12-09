@@ -194,7 +194,8 @@ elseif isEsx then
         loadPlayerHeightWeight(playerId)
     end)
 else
-    AddEventHandler('playerJoining', function(playerId)
-        loadPlayerHeightWeight(playerId)
+    -- the event's argument is the old temporary id, the final id is the source
+    AddEventHandler('playerJoining', function()
+        loadPlayerHeightWeight(source)
     end)
 end
