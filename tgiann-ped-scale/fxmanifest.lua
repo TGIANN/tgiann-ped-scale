@@ -1,7 +1,7 @@
 fx_version 'cerulean'
 games { 'gta5', 'gta5enhanced' }
 lua54 'yes'
-version '1.0.4'
+version '1.0.5'
 author 'TGIANN | https://tgiann.com'
 description 'TGIANN Ped Scale - Height and Weight'
 

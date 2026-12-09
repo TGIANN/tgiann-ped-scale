@@ -7,17 +7,8 @@ local tick = nil
 ---@field height number
 ---@field ply number
 
----@class HeightWeightState
----@field weight number
----@field height number
-
 ---@type table<BagName, PlayerHeightWeight>
 local closestPlayer = {}
-
----@param bagName BagName
-local function removePlayerValue(bagName)
-    closestPlayer[bagName] = nil
-end
 
 ---@param vec vector3
 local function norm(vec)
@@ -59,6 +50,15 @@ local function changeEntitySize(ped, heightScale, widthScale)
     )
 end
 
+--- Stops scaling a player; their ped gets its normal size back, which the game does not restore while it stands still.
+---@param bagName BagName
+local function removePlayerValue(bagName)
+    local data = closestPlayer[bagName]
+    if not data then return end
+    closestPlayer[bagName] = nil
+    if NetworkIsPlayerActive(data.ply) then changeEntitySize(GetPlayerPed(data.ply), 1.0, 1.0) end
+end
+
 CreateThread(function()
     while true do
         if not tick then
@@ -88,16 +88,21 @@ CreateThread(function()
 end)
 
 ---@param bagName BagName
----@param value HeightWeightState
+---@param value any # a player can write their own bag, so the value is parsed before use
 ---@diagnostic disable-next-line:param-type-mismatch
 AddStateBagChangeHandler(config.stateName, nil, function(bagName, _, value)
     local ply = GetPlayerFromStateBagName(bagName)
-    if not value then return removePlayerValue(bagName) end
-    if ply == 0 then return removePlayerValue(bagName) end
+    local scale = ParseScale(value)
+    if not scale or ply == 0 then return removePlayerValue(bagName) end
 
     closestPlayer[bagName] = {
         ply    = ply,
-        weight = value.weight,
-        height = value.height
+        weight = scale.weight,
+        height = scale.height
     }
+end)
+
+AddEventHandler('onResourceStop', function(resourceName)
+    if cache.resource ~= resourceName then return end
+    for bagName in pairs(closestPlayer) do removePlayerValue(bagName) end
 end)

@@ -5,6 +5,17 @@ local isEsx = GetResourceState('es_extended') == 'started'
 
 local frameWork = isQb and exports['qb-core']:GetCoreObject() or isEsx and exports['es_extended']:getSharedObject() or nil
 
+--- The sizes the server set, by player. Clients can write their own player bag, so the bag is never read back here.
+---@type table<number, HeightWeightState>
+local scales = {}
+
+---@param a HeightWeightState?
+---@param b HeightWeightState?
+local function sameScale(a, b)
+    if not a or not b then return a == b end
+    return a.height == b.height and a.weight == b.weight
+end
+
 ---@param source number
 ---@return string? # Player identifer
 local function getPlayerIdentifier(source)
@@ -81,20 +92,15 @@ local function setHeightWeight(source, weight, height, update)
         return false, LANG.COMMAND_WRONG_PLAYER_ID
     end
 
-    local player = Player(source).state
-    weight = weight and weight or player[stateName]?.weight or 1.0
-    height = height and height or player[stateName]?.height or 1.0
+    local current = scales[source]
+    local scale = ParseScale({
+        weight = weight or (current and current.weight or 1.0),
+        height = height or (current and current.height or 1.0),
+    })
+    scales[source] = scale
+    Player(source).state:set(stateName, scale, true)
 
-    ---@type HeightWeightState
-    local stateValue = { weight = weight, height = height }
-
-    if weight ~= 1.0 or height ~= 1.0 then
-        player:set(stateName, stateValue, true)
-    else
-        player:set(stateName, nil, true)
-    end
-
-    if update then updateSql(source, weight, height) end
+    if update then updateSql(source, scale and scale.weight or 1.0, scale and scale.height or 1.0) end
     return true
 end
 
@@ -170,9 +176,26 @@ end
 -- Reset height and weight for all players when the resource stops
 AddEventHandler('onResourceStop', function(resourceName)
     if cache.resource ~= resourceName then return end
+    scales = {}
     for _, playerId in ipairs(GetPlayers()) do
         Player(playerId).state:set(stateName, nil, true)
     end
+end)
+
+AddEventHandler('playerDropped', function()
+    scales[source] = nil
+end)
+
+-- A client writing its own player bag gets the server's value written back. The handler runs before the new value
+-- is stored and cannot reject it, so the server's value is written on the next tick.
+---@diagnostic disable-next-line: param-type-mismatch
+AddStateBagChangeHandler(stateName, nil, function(bagName, _, value)
+    local playerId = GetPlayerFromStateBagName(bagName)
+    if playerId == 0 or sameScale(value, scales[playerId]) then return end
+    SetTimeout(0, function()
+        if GetPlayerPing(tostring(playerId)) <= 0 then return end
+        Player(playerId).state:set(stateName, scales[playerId], true)
+    end)
 end)
 
 AddEventHandler('onResourceStart', function(resourceName)
