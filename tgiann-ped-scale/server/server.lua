@@ -74,6 +74,8 @@ end
 ---@param weight? number
 ---@param height? number
 ---@param update? boolean
+---@return boolean # true if set, false if the player is not online
+---@return string? # error message if not set
 local function setHeightWeight(source, weight, height, update)
     if GetPlayerPing(tostring(source)) <= 0 then
         return false, LANG.COMMAND_WRONG_PLAYER_ID
@@ -93,6 +95,7 @@ local function setHeightWeight(source, weight, height, update)
     end
 
     if update then updateSql(source, weight, height) end
+    return true
 end
 
 ---@param source number
@@ -166,14 +169,14 @@ end
 
 -- Reset height and weight for all players when the resource stops
 AddEventHandler('onResourceStop', function(resourceName)
-    if GetCurrentResourceName() ~= resourceName then return end
+    if cache.resource ~= resourceName then return end
     for _, playerId in ipairs(GetPlayers()) do
         Player(playerId).state:set(stateName, nil, true)
     end
 end)
 
 AddEventHandler('onResourceStart', function(resourceName)
-    if GetCurrentResourceName() ~= resourceName then return end
+    if cache.resource ~= resourceName then return end
     SetTimeout(1000, function()
         for _, playerId in ipairs(GetPlayers()) do
             ---@diagnostic disable-next-line: param-type-mismatch

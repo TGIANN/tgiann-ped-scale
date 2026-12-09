@@ -17,6 +17,7 @@ if IsDuplicityVersion() then
     ---@param notifType? "error" | "success" | "warning" | "info"
     ---@param time? number
     function Notify(src, msg, notifType, time)
+        if src == 0 then return print(msg) end -- server console
         TriggerClientEvent("tgiann-ped-scale:notify", src, msg, notifType, time)
     end
 else

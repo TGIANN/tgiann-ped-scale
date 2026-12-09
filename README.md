@@ -2,6 +2,10 @@
 
 Adjust your players’ height and weight dynamically using the native `SetEntityMatrix`.
 
+Licensed under the [GPL-3.0](LICENSE). Free to use, change and share, also on paid servers.
+
+Get it free on [tgiann.com](https://www.tgiann.com/package/fivem-ped-scale); it reaches your [Cfx.re Portal](https://portal.cfx.re) as an asset.
+
 ## Features
 
 - **Height & Weight Adjustment**  
@@ -28,18 +32,26 @@ Because this relies on the native `SetEntityMatrix`, you may encounter:
 
 ## Requirements
 
-- **ox_lib**
+- [ox_lib](https://github.com/overextended/ox_lib) and [oxmysql](https://github.com/overextended/oxmysql).
 
 ## Installation
 
-1. Download the script from the [Releases](https://github.com/TGIANN/tgiann-ped-scale/releases) section.
-2. Extract the downloaded files to your FiveM server's resource directory.
-3. Add `ensure tgiann-ped-scale` to your server.cfg file.
+1. Download `tgiann-ped-scale.zip` from the [latest release](../../releases/latest) and put `tgiann-ped-scale` in
+   your resources folder.
+2. Import `tgiann-ped-scale/sql.sql` into your database.
+3. Add `ensure tgiann-ped-scale` to your `server.cfg`, after `ox_lib` and `oxmysql`.
 4. Restart your FiveM server.
+
+Settings are in `tgiann-ped-scale/configs/config.lua`.
+
+## Contributing
+
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-This project is licensed under the GPL-3.0 License - see the [LICENSE](https://github.com/TGIANN/tgiann-ped-scale?tab=GPL-3.0-1-ov-file#readme) file for details.
+Code: [GPL-3.0](LICENSE). You may use, change and share it, also on paid servers; a version you share must stay open
+source under the same license.
 
 ## Images
 
