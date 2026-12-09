@@ -44,6 +44,17 @@ Because this relies on the native `SetEntityMatrix`, you may encounter:
 
 Settings are in `tgiann-ped-scale/configs/config.lua`.
 
+## Exports
+
+Server side, the size the server set for a player (`1.0` when it is not changed):
+
+```lua
+local scale = exports['tgiann-ped-scale']:GetPlayerScale(source) -- { height = 1.2, weight = 1.0 }
+```
+
+The same value is in the player state bag `tgiann:pedScale:weightHeight` (`nil` at normal size) for client code. On
+the server read the export: a client can write its own state bag.
+
 ## Contributing
 
 Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
