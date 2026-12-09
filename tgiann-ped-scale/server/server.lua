@@ -12,7 +12,8 @@ local scales = {}
 ---@param a HeightWeightState?
 ---@param b HeightWeightState?
 local function sameScale(a, b)
-    if not a or not b then return a == b end
+    -- (a client can write anything to its own bag)
+    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
     return a.height == b.height and a.weight == b.weight
 end
 
@@ -180,6 +181,15 @@ AddEventHandler('onResourceStop', function(resourceName)
     for _, playerId in ipairs(GetPlayers()) do
         Player(playerId).state:set(stateName, nil, true)
     end
+end)
+
+--- The size the server set for a player. Other resources read it here, not from the player state bag: a client can
+--- write its own bag.
+---@param source number
+---@return HeightWeightState # 1.0 for a size that is not set
+exports('GetPlayerScale', function(source)
+    local scale = scales[tonumber(source)]
+    return { height = scale and scale.height or 1.0, weight = scale and scale.weight or 1.0 }
 end)
 
 AddEventHandler('playerDropped', function()

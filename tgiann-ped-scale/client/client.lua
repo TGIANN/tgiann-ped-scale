@@ -10,6 +10,9 @@ local tick = nil
 ---@type table<BagName, PlayerHeightWeight>
 local closestPlayer = {}
 
+-- the collision capsule radius of a ped at normal size (walking into a wall, a ped stops as close as with 0.35 set)
+local CAPSULE_RADIUS <const> = 0.35
+
 ---@param vec vector3
 local function norm(vec)
     local mag = math.sqrt(vec.x ^ 2 + vec.y ^ 2 + vec.z ^ 2)
@@ -23,6 +26,8 @@ end
 local function changeEntitySize(ped, heightScale, widthScale)
     if not DoesEntityExist(ped) then return end
     if IsPedInAnyVehicle(ped, false) then return end -- Set Entity Size does not work properly in vehicles
+    -- an attached ped is still written: it is drawn at its parent's size, but the matrix written here moves its arm IK
+    -- (tgiann-hold-hands arm in arm aims at it)
 
     local forward, right, upVector, position = GetEntityMatrix(ped)
 
@@ -48,6 +53,9 @@ local function changeEntitySize(ped, heightScale, widthScale)
         upNorm.x, upNorm.y, upNorm.z,
         position.x, position.y, (position.z - adjustedZ)
     )
+    -- the body bumps into walls and other peds as wide as it is drawn (for this frame only, so it is set every frame);
+    -- not while attached: it is drawn at the parent's size then
+    if not IsEntityAttached(ped) then SetPedCapsule(ped, CAPSULE_RADIUS * adjustedWidthScale) end
 end
 
 --- Stops scaling a player; their ped gets its normal size back, which the game does not restore while it stands still.
