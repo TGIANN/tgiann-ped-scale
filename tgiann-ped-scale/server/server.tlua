@@ -198,11 +198,11 @@ AddEventHandler('onResourceStart', function(resourceName)
 end)
 
 if isQb then
-    AddEventHandler('QBCore:Server:PlayerLoaded', function(xPlayer)
+    AddEventHandler('QBCore:Server:PlayerLoaded', function(xPlayer: any)
         loadPlayerHeightWeight(xPlayer.PlayerData.source)
     end)
 elseif isEsx then
-    AddEventHandler('esx:playerLoaded', function(playerId)
+    AddEventHandler('esx:playerLoaded', function(playerId: number)
         loadPlayerHeightWeight(playerId)
     end)
 else
