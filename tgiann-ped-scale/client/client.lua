@@ -1,28 +1,24 @@
 local tick = nil
 
----@alias BagName string
 
----@class PlayerHeightWeight
----@field weight number
----@field height number
----@field ply number
 
----@type table<BagName, PlayerHeightWeight>
+
+
+
+
+
+
 local closestPlayer = {}
 
 -- the collision capsule radius of a ped at normal size (walking into a wall, a ped stops as close as with 0.35 set)
 local CAPSULE_RADIUS <const> = 0.35
 
----@param vec vector3
 local function norm(vec)
     local mag = math.sqrt(vec.x ^ 2 + vec.y ^ 2 + vec.z ^ 2)
     if mag == 0 then return vec end
     return vector3(vec.x / mag, vec.y / mag, vec.z / mag)
 end
 
----@param ped number
----@param heightScale number
----@param widthScale number
 local function changeEntitySize(ped, heightScale, widthScale)
     if not DoesEntityExist(ped) then return end
     if IsPedInAnyVehicle(ped, false) then return end -- Set Entity Size does not work properly in vehicles
@@ -59,7 +55,6 @@ local function changeEntitySize(ped, heightScale, widthScale)
 end
 
 --- Stops scaling a player; their ped gets its normal size back, which the game does not restore while it stands still.
----@param bagName BagName
 local function removePlayerValue(bagName)
     local data = closestPlayer[bagName]
     if not data then return end
@@ -95,8 +90,7 @@ CreateThread(function()
     end
 end)
 
----@param bagName BagName
----@param value any # a player can write their own bag, so the value is parsed before use
+-- a player can write their own bag, so the value is parsed before use
 ---@diagnostic disable-next-line:param-type-mismatch
 AddStateBagChangeHandler(config.stateName, nil, function(bagName, _, value)
     local ply = GetPlayerFromStateBagName(bagName)
@@ -114,3 +108,4 @@ AddEventHandler('onResourceStop', function(resourceName)
     if cache.resource ~= resourceName then return end
     for bagName in pairs(closestPlayer) do removePlayerValue(bagName) end
 end)
+-- built from client.tlua by cfx-lua-ls

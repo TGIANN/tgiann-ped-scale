@@ -6,19 +6,15 @@ local isEsx = GetResourceState('es_extended') == 'started'
 local frameWork = isQb and exports['qb-core']:GetCoreObject() or isEsx and exports['es_extended']:getSharedObject() or nil
 
 --- The sizes the server set, by player. Clients can write their own player bag, so the bag is never read back here.
----@type table<number, HeightWeightState>
 local scales = {}
 
----@param a HeightWeightState?
----@param b HeightWeightState?
 local function sameScale(a, b)
     -- (a client can write anything to its own bag)
     if type(a) ~= "table" or type(b) ~= "table" then return a == b end
     return a.height == b.height and a.weight == b.weight
 end
 
----@param source number
----@return string? # Player identifer
+--- The player's identifier.
 local function getPlayerIdentifier(source)
     if not frameWork then
         return GetPlayerIdentifierByType(tostring(source), 'license') or GetPlayerIdentifierByType(tostring(source), 'license2')
@@ -35,9 +31,6 @@ local function getPlayerIdentifier(source)
     end
 end
 
----@param source number
----@param weight number
----@param height number
 local function updateSql(source, weight, height)
     local identifier = getPlayerIdentifier(source)
     if not identifier then return end
@@ -46,19 +39,13 @@ local function updateSql(source, weight, height)
     MySQL.update(query, { weight, height, identifier })
 end
 
----@param source number
----@return HeightWeightState
 local function getPlayerHeightWeight(source)
     local query = "SELECT `weight`, `height` FROM `tgiann_ped_scale` WHERE `player` = ?"
     local result = MySQL.single.await(query, { getPlayerIdentifier(source) })
     return result and { weight = result.weight, height = result.height } or { weight = 1.0, height = 1.0 }
 end
 
----@param source number
----@param value number
----@param valueType "height" | "weight"
----@return boolean # true if valid, false if invalid
----@return string? # error message if invalid
+--- True if valid; false and the error message if not.
 local function checkCommand(source, value, valueType)
     local configData = config[valueType]
     assert(configData, "Invalid config data for " .. valueType)
@@ -82,12 +69,7 @@ local function checkCommand(source, value, valueType)
     return true
 end
 
----@param source number
----@param weight? number
----@param height? number
----@param update? boolean
----@return boolean # true if set, false if the player is not online
----@return string? # error message if not set
+--- True if set; false and the error message if the player is not online.
 local function setHeightWeight(source, weight, height, update)
     if GetPlayerPing(tostring(source)) <= 0 then
         return false, LANG.COMMAND_WRONG_PLAYER_ID
@@ -105,7 +87,6 @@ local function setHeightWeight(source, weight, height, update)
     return true
 end
 
----@param source number
 local function loadPlayerHeightWeight(source)
     local result = getPlayerHeightWeight(source)
     setHeightWeight(source, result.weight, result.height)
@@ -184,9 +165,7 @@ AddEventHandler('onResourceStop', function(resourceName)
 end)
 
 --- The size the server set for a player. Other resources read it here, not from the player state bag: a client can
---- write its own bag.
----@param source number
----@return HeightWeightState # 1.0 for a size that is not set
+--- write its own bag. 1.0 for a size that is not set.
 exports('GetPlayerScale', function(source)
     local scale = scales[tonumber(source)]
     return { height = scale and scale.height or 1.0, weight = scale and scale.weight or 1.0 }
@@ -232,3 +211,4 @@ else
         loadPlayerHeightWeight(source)
     end)
 end
+-- built from server.tlua by cfx-lua-ls
