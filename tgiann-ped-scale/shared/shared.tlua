@@ -48,3 +48,5 @@ else
 
     RegisterNetEvent("tgiann-ped-scale:notify", Notify)
 end
+
+declare event 'tgiann-ped-scale:notify'(msg: string, notifType?: "error" | "success" | "warning" | "info", time?: number)

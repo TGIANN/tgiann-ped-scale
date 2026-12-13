@@ -48,4 +48,6 @@ else
 
     RegisterNetEvent("tgiann-ped-scale:notify", Notify)
 end
+
+
 -- built from shared.tlua by cfx-lua-ls
