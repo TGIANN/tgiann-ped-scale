@@ -1,3 +1,12 @@
+---@param src number
+---@param msg string
+---@param notifType? "error"|"success"|"warning"|"info"
+---@param time? number
+local function Notify(src, msg, notifType, time)
+    if src == 0 then return print(msg) end -- server console
+    TriggerClientEvent("tgiann-ped-scale:notify", src, msg, notifType, time)
+end
+
 local stateName = config.stateName
 
 local isQb = GetResourceState('qb-core') == 'started'
@@ -6,8 +15,12 @@ local isEsx = GetResourceState('es_extended') == 'started'
 local frameWork = isQb and exports['qb-core']:GetCoreObject() or isEsx and exports['es_extended']:getSharedObject() or nil
 
 --- The sizes the server set, by player. Clients can write their own player bag, so the bag is never read back here.
+---@type table<number, HeightWeightState>
 local scales = {}
 
+---@param a HeightWeightState?
+---@param b HeightWeightState?
+---@return boolean
 local function sameScale(a, b)
     -- (a client can write anything to its own bag)
     if type(a) ~= "table" or type(b) ~= "table" then return a == b end
@@ -15,6 +28,8 @@ local function sameScale(a, b)
 end
 
 --- The player's identifier.
+---@param source number
+---@return string?
 local function getPlayerIdentifier(source)
     if not frameWork then
         return GetPlayerIdentifierByType(tostring(source), 'license') or GetPlayerIdentifierByType(tostring(source), 'license2')
@@ -31,6 +46,9 @@ local function getPlayerIdentifier(source)
     end
 end
 
+---@param source number
+---@param weight number
+---@param height number
 local function updateSql(source, weight, height)
     local identifier = getPlayerIdentifier(source)
     if not identifier then return end
@@ -39,6 +57,8 @@ local function updateSql(source, weight, height)
     MySQL.update(query, { weight, height, identifier })
 end
 
+---@param source number
+---@return HeightWeightState
 local function getPlayerHeightWeight(source)
     local query = "SELECT `weight`, `height` FROM `tgiann_ped_scale` WHERE `player` = ?"
     local result = MySQL.single.await(query, { getPlayerIdentifier(source) })
@@ -46,6 +66,10 @@ local function getPlayerHeightWeight(source)
 end
 
 --- True if valid; false and the error message if not.
+---@param source number
+---@param value number
+---@param valueType "height"|"weight"
+---@return boolean, string?
 local function checkCommand(source, value, valueType)
     local configData = config[valueType]
     assert(configData, "Invalid config data for " .. valueType)
@@ -70,6 +94,11 @@ local function checkCommand(source, value, valueType)
 end
 
 --- True if set; false and the error message if the player is not online.
+---@param source number
+---@param weight? number
+---@param height? number
+---@param update? boolean
+---@return boolean, string?
 local function setHeightWeight(source, weight, height, update)
     if GetPlayerPing(tostring(source)) <= 0 then
         return false, LANG.COMMAND_WRONG_PLAYER_ID
@@ -87,6 +116,7 @@ local function setHeightWeight(source, weight, height, update)
     return true
 end
 
+---@param source number
 local function loadPlayerHeightWeight(source)
     local result = getPlayerHeightWeight(source)
     setHeightWeight(source, result.weight, result.height)
@@ -111,7 +141,6 @@ if config.height.active then
     }, function(source, args)
         local success1, errorMsg1 = checkCommand(args.playerid, args.height, "height")
         if not success1 then
-            ---@diagnostic disable-next-line: param-type-mismatch
             return Notify(source, errorMsg1)
         end
 
@@ -142,7 +171,6 @@ if config.weight.active then
     }, function(source, args)
         local success1, errorMsg1 = checkCommand(args.playerid, args.weight, "weight")
         if not success1 then
-            ---@diagnostic disable-next-line: param-type-mismatch
             return Notify(source, errorMsg1)
         end
 
@@ -166,10 +194,13 @@ end)
 
 --- The size the server set for a player. Other resources read it here, not from the player state bag: a client can
 --- write its own bag. 1.0 for a size that is not set.
-exports('GetPlayerScale', function(source)
-    local scale = scales[tonumber(source)]
-    return { height = scale and scale.height or 1.0, weight = scale and scale.weight or 1.0 }
-end)
+exports('GetPlayerScale',
+    ---@param source number
+    ---@return HeightWeightState
+    function(source)
+        local scale = scales[tonumber(source)]
+        return { height = scale and scale.height or 1.0, weight = scale and scale.weight or 1.0 }
+    end)
 
 AddEventHandler('playerDropped', function()
     scales[source] = nil
@@ -177,7 +208,6 @@ end)
 
 -- A client writing its own player bag gets the server's value written back. The handler runs before the new value
 -- is stored and cannot reject it, so the server's value is written on the next tick.
----@diagnostic disable-next-line: param-type-mismatch
 AddStateBagChangeHandler(stateName, nil, function(bagName, _, value)
     local playerId = GetPlayerFromStateBagName(bagName)
     if playerId == 0 or sameScale(value, scales[playerId]) then return end
@@ -191,24 +221,26 @@ AddEventHandler('onResourceStart', function(resourceName)
     if cache.resource ~= resourceName then return end
     SetTimeout(1000, function()
         for _, playerId in ipairs(GetPlayers()) do
-            ---@diagnostic disable-next-line: param-type-mismatch
             loadPlayerHeightWeight(tonumber(playerId))
         end
     end)
 end)
 
 if isQb then
-    AddEventHandler('QBCore:Server:PlayerLoaded', function(xPlayer)
-        loadPlayerHeightWeight(xPlayer.PlayerData.source)
-    end)
+    AddEventHandler('QBCore:Server:PlayerLoaded',
+        ---@param xPlayer any
+        function(xPlayer)
+            loadPlayerHeightWeight(xPlayer.PlayerData.source)
+        end)
 elseif isEsx then
-    AddEventHandler('esx:playerLoaded', function(playerId)
-        loadPlayerHeightWeight(playerId)
-    end)
+    AddEventHandler('esx:playerLoaded',
+        ---@param playerId number
+        function(playerId)
+            loadPlayerHeightWeight(playerId)
+        end)
 else
     -- the event's argument is the old temporary id, the final id is the source
     AddEventHandler('playerJoining', function()
         loadPlayerHeightWeight(source)
     end)
 end
--- built from server.tlua by cfx-lua-ls

@@ -1,24 +1,43 @@
+---@param msg string
+---@param notifType? "error"|"success"|"warning"|"info"
+---@param time? number
+local function Notify(msg, notifType, time)
+    lib.notify({
+        title = msg,
+        type = notifType or "info",
+        position = "top-right",
+        duration = time or 5000
+    })
+end
+
+RegisterNetEvent("tgiann-ped-scale:notify", Notify)
+
 local tick = nil
 
+---@alias BagName string
 
+---@class (exact) PlayerHeightWeight
+---@field weight number
+---@field height number
+---@field ply number
 
-
-
-
-
-
-
+---@type table<BagName, PlayerHeightWeight>
 local closestPlayer = {}
 
 -- the collision capsule radius of a ped at normal size (walking into a wall, a ped stops as close as with 0.35 set)
 local CAPSULE_RADIUS <const> = 0.35
 
+---@param vec vector3
+---@return vector3
 local function norm(vec)
     local mag = math.sqrt(vec.x ^ 2 + vec.y ^ 2 + vec.z ^ 2)
     if mag == 0 then return vec end
     return vector3(vec.x / mag, vec.y / mag, vec.z / mag)
 end
 
+---@param ped number
+---@param heightScale number
+---@param widthScale number
 local function changeEntitySize(ped, heightScale, widthScale)
     if not DoesEntityExist(ped) then return end
     if IsPedInAnyVehicle(ped, false) then return end -- Set Entity Size does not work properly in vehicles
@@ -29,11 +48,9 @@ local function changeEntitySize(ped, heightScale, widthScale)
 
     local adjustedWidthScale = config.weight.active and heightScale * widthScale or heightScale
 
-
     local forwardNorm = norm(forward) * adjustedWidthScale
     local rightNorm   = norm(right) * adjustedWidthScale
     local upNorm      = norm(upVector) * heightScale
-
 
     local entitySpeed             = GetEntitySpeed(ped)
     local entityHeightAboveGround = GetEntityHeightAboveGround(ped)
@@ -55,6 +72,7 @@ local function changeEntitySize(ped, heightScale, widthScale)
 end
 
 --- Stops scaling a player; their ped gets its normal size back, which the game does not restore while it stands still.
+---@param bagName BagName
 local function removePlayerValue(bagName)
     local data = closestPlayer[bagName]
     if not data then return end
@@ -91,21 +109,22 @@ CreateThread(function()
 end)
 
 -- a player can write their own bag, so the value is parsed before use
----@diagnostic disable-next-line:param-type-mismatch
-AddStateBagChangeHandler(config.stateName, nil, function(bagName, _, value)
-    local ply = GetPlayerFromStateBagName(bagName)
-    local scale = ParseScale(value)
-    if not scale or ply == 0 then return removePlayerValue(bagName) end
+AddStateBagChangeHandler(config.stateName, nil,
+    ---@param bagName BagName
+    ---@param value any
+    function(bagName, _, value)
+        local ply = GetPlayerFromStateBagName(bagName)
+        local scale = ParseScale(value)
+        if not scale or ply == 0 then return removePlayerValue(bagName) end
 
-    closestPlayer[bagName] = {
-        ply    = ply,
-        weight = scale.weight,
-        height = scale.height
-    }
-end)
+        closestPlayer[bagName] = {
+            ply    = ply,
+            weight = scale.weight,
+            height = scale.height
+        }
+    end)
 
 AddEventHandler('onResourceStop', function(resourceName)
     if cache.resource ~= resourceName then return end
     for bagName in pairs(closestPlayer) do removePlayerValue(bagName) end
 end)
--- built from client.tlua by cfx-lua-ls

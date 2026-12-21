@@ -11,11 +11,13 @@ LANG = setmetatable(config.langs[config.lang], {
     end
 })
 
+---@class (exact) HeightWeightState
+---@field weight number
+---@field height number
 
-
-
-
-
+---@param value any
+---@param limits { active: boolean, min: number, max: number }
+---@return number
 local function clampSize(value, limits)
     if not limits.active or type(value) ~= "number" or value ~= value then return 1.0 end
     return math.min(math.max(value, limits.min), limits.max) + 0.0
@@ -23,6 +25,8 @@ end
 
 --- Every scale read from the database, a command or a state bag goes through here: sizes are numbers within the
 --- config limits, a disabled or missing size is 1.0. Nil when both sizes are 1.0 or the value is not a scale.
+---@param value any
+---@return HeightWeightState?
 function ParseScale(value)
     if type(value) ~= "table" then return end
     local height = clampSize(value.height, config.height)
@@ -31,23 +35,4 @@ function ParseScale(value)
     return { height = height, weight = weight }
 end
 
-if IsDuplicityVersion() then
-    function Notify(src, msg, notifType, time)
-        if src == 0 then return print(msg) end -- server console
-        TriggerClientEvent("tgiann-ped-scale:notify", src, msg, notifType, time)
-    end
-else
-    function Notify(msg, notifType, time)
-        lib.notify({
-            title = msg,
-            type = notifType or "info",
-            position = "top-right",
-            duration = time or 5000
-        })
-    end
-
-    RegisterNetEvent("tgiann-ped-scale:notify", Notify)
-end
-
-
--- built from shared.tlua by cfx-lua-ls
+---@event tgiann-ped-scale:notify fun(msg: string, notifType?: "error"|"success"|"warning"|"info", time?: number)
